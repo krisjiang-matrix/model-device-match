@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="A practical guide to running today's popular open models locally." />
+  <title>Local Model Atlas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20260830-5" />
+  <link rel="stylesheet" href="apple.css?v=20260830-centered" />
+</head>
+<body>
+  <div class="grain"></div>
+  <main id="top" class="wrap">
+    <section class="hero">
+      <div class="eyebrow">本地模型指南 / 2026 EDITION</div>
+      <h1>找到适合你的本地模型。<em>清楚知道它需要多少内存。</em></h1>
+      <p class="hero-copy">选择模型、量化精度和上下文长度，快速判断实际内存需求，以及哪些 NVIDIA / Mac 设备可以运行。</p>
+      <div class="hero-meta"><span class="pulse"></span> 已追踪 18 个模型</div>
+      <div class="device-summary"><span><b>NVIDIA</b> RTX 50 / RTX 6000 / RTX PRO · 8–96 GB 显存</span><span><b>Apple</b> MacBook / Mac mini / Mac Studio · 8–512 GB 统一内存</span></div>
+    </section>
+
+    <div class="dashboard">
+    <section id="calculator" class="calculator grid-card">
+      <div class="section-kicker">01 / 显存计算器</div>
+      <div class="calc-head"><div><h2>运行它，需要多少内存？</h2><p>设置模型和上下文窗口，估算本地推理时的实际 VRAM / 统一内存占用，含约 2 GB 运行余量。</p></div><div class="estimate"><span>预计总占用</span><strong id="totalMemory">17.4 GB</strong></div></div>
+      <div class="controls">
+        <div class="control-block model-select"><label>模型 MODEL</label><select id="modelSelect"></select><p class="model-select-description" id="modelSelectDescription">适合日常本地部署的均衡型模型。</p><div class="model-meta" id="modelMeta"></div></div>
+        <div class="control-block quant-select"><label>量化 QUANTIZATION</label><select id="quantSelect"><option value="2">Q2 · ~2 bpw</option><option value="4" selected>Q4 / INT4 · ~4 bpw</option><option value="6">Q6 · ~6 bpw</option><option value="8">Q8 / FP8 · ~8 bpw</option><option value="16">BF16 · 16 bpw</option></select></div>
+        <div class="control-block slider-block"><div class="slider-label"><label>上下文长度 CONTEXT</label><output id="contextValue">16K</output></div><input id="contextSlider" type="range" min="2" max="128" value="16" step="2"><div class="range-labels"><span id="rangeMin">2K</span><span id="rangeMid1">32K</span><span id="rangeMid2">64K</span><span id="rangeMax">128K</span></div><div class="context-guide"><span><b>2K–8K</b><small>日常问答、短文本摘要</small></span><span><b>16K–32K</b><small>多轮对话、一般文档</small></span><span><b>64K–128K</b><small>长文档、代码仓库分析</small></span><span><b>256K–1M</b><small>超长文档、复杂 Agent 任务</small></span></div></div>
+      </div>
+      <div class="scores inline-scores" id="scores"></div>
+    </section>
+
+    <section id="hardware" class="hardware-section">
+      <div class="section-kicker">02 / 设备匹配</div>
+      <div class="section-title-row"><div><h2>哪些设备可以运行？</h2><p>基于 <strong id="hardwareNeed">17.4 GB</strong> 估算，占用上下文为 <strong id="hardwareContext">16K</strong>。</p></div><div class="toggle"><button class="active" data-type="all">全部</button><button data-type="nvidia">NVIDIA</button><button data-type="mac">Mac</button></div></div>
+      <div class="hardware-grid" id="hardwareGrid"></div>
+    </section>
+
+    </div>
+  </main>
+
+  <footer class="wrap footer"><div class="brand"><span class="brand-mark">◒</span> 本地模型显存指南</div><p>实际占用会因推理框架、批量大小、卸载策略和实现方式而变化。</p><a href="https://huggingface.co/models?sort=trending" target="_blank">模型来源：Hugging Face ↗</a></footer>
+  <script src="app.js?v=20260830-gemma4"></script>
+</body>
+</html>
