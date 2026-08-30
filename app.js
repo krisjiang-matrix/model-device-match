@@ -78,4 +78,31 @@ function contextMemory(context){const architecture=current.architecture;const ra
 function estimate(){syncContextRange();const context=+$('contextSlider').value;const selectedQuant=(current.quantSizes||[]).find(q=>q.value===bits());const weightMemory=selectedQuant?.size??current.base*(bits()/4);const memory=weightMemory+contextMemory(context)+2;const contextText=contextLabel(context);$('contextValue').textContent=contextText;$('totalMemory').textContent=formatGB(memory);$('hardwareNeed').textContent=formatGB(memory);$('hardwareContext').textContent=contextText;renderHardware(memory);renderProfile()}
 function renderHardware(need){const filter=document.querySelector('.toggle .active').dataset.type;const list=hardware.filter(h=>(filter==='all'||h.kind===filter)&&(h.capacity*(h.kind==='mac'?.82:.92))>=need).sort((a,b)=>a.capacity-b.capacity);const q=bits();const quantSpeed=q<=4?1.08:q<=6?.96:q<=8?.86:.68;const paramValueNow=parameterValue();const activeMatch=current.architecture.match(/激活\s*(\d+(?:\.\d+)?)/);const activeParams=activeMatch?parseFloat(activeMatch[1]):(current.architecture.includes('MoE')?Math.min(paramValueNow,Math.max(8,paramValueNow*.1)):paramValueNow);const modelFactor=Math.max(.32,Math.sqrt(27/activeParams));const groups=[...new Set(list.map(h=>h.capacity))];$('hardwareGrid').innerHTML=groups.map(capacity=>{const products=list.filter(h=>h.capacity===capacity).map(h=>{const speed=Math.max(1,Math.round(h.speed*quantSpeed*modelFactor));return `<div class="hardware-product"><div><strong>${h.name}</strong><span>（${h.note}，可用约 ${Math.round(h.capacity*(h.kind==='mac'?.82:.92))} GB）</span></div><b>~${speed}<small> tokens/s</small></b></div>`}).join('');return `<div class="hardware-row"><div class="capacity-label">${capacity} GB</div><div class="hardware-products">${products}</div></div>`}).join('')||'<div class="empty-state">当前配置没有足够显存的设备，请降低量化或上下文长度。</div>'}
 function renderProfile(){$('modelSelectDescription').textContent=current.desc;$('modelMeta').innerHTML=`总参数 <b>${current.params}</b>　·　架构 <b>${current.architecture}</b>　·　最大上下文 <b>${contextLabel(current.contextMax)}</b>${current.source?`　·　量化文件：<b>Hugging Face</b>`:'　·　量化文件：<b>暂无公开 GGUF，以下为参数换算估算</b>'}`;const names=['推理','代码','长上下文','视觉','速度'];$('scores').innerHTML=names.map((name,i)=>`<div class="score-row"><span>${name}</span><div class="score-track"><span style="width:${current.scores[i]}%"></span></div><b>${current.scores[i]}</b></div>`).join('')}
-document.querySelectorAll('.toggle button').forEach(b=>b.addEventListener('click',()=>{document.querySelector('.toggle .active').classList.remove('active');b.classList.add('active');estimate()}));$('modelSelect').addEventListener('change',e=>{current=models[+e.target.value];renderQuantOptions();estimate()});$('quantSelect').addEventListener('change',estimate);$('contextSlider').addEventListener('input',estimate);estimate();
+function availableMemory(device){return device.capacity*(device.kind==='mac'?.82:.92)}
+function modelContextMemory(model,context){const params=modelSize(model);const architecture=model.architecture||'';const rate=architecture.includes('混合线性注意力')?.35:architecture.includes('激活')?.55:(params>=100?.65:.45);return context/16*rate}
+function finderOptions(model){return (model.quantSizes||[{value:4,label:'Q4 / INT4',size:model.base,estimated:true}]).slice().sort((a,b)=>b.size-a.size)}
+function renderFinder(){
+  const device=hardware[+$('deviceSelect').value]||hardware[0];
+  const context=+$('finderContext').value;
+  const available=availableMemory(device);
+  const fits=models.map(model=>{
+    if(context>(model.contextMax||128))return null;
+    const option=finderOptions(model).find(q=>q.size+modelContextMemory(model,context)+2<=available);
+    if(!option)return null;
+    return {model,option,need:option.size+modelContextMemory(model,context)+2};
+  }).filter(Boolean).sort((a,b)=>modelSize(b.model)-modelSize(a.model)||b.need-a.need);
+  $('finderContextValue').textContent=contextLabel(context);
+  $('finderCount').textContent=fits.length;
+  $('finderSummary').textContent=`${device.name} · ${device.capacity} GB（模型可用约 ${formatGB(available)}，已计入约 2 GB 运行余量）`;
+  $('modelResults').innerHTML=fits.map(({model,option,need})=>`<article class="model-result"><div><span class="result-family">${model.family}</span><h3>${model.name}</h3><p>${model.params} · ${option.label}${option.estimated?' · 参数换算估算':''} · ${contextLabel(context)} 上下文</p></div><strong>${formatGB(need)}<small>预计实际占用</small></strong></article>`).join('')||'<div class="empty-state">当前设备和上下文没有匹配模型，请降低上下文长度或选择更大内存设备。</div>';
+}
+function initFinder(){
+  $('deviceSelect').innerHTML=hardware.map((device,index)=>`<option value="${index}">${device.name} · ${device.capacity} GB · ${device.kind==='mac'?'Apple':'NVIDIA'}</option>`).join('');
+  const preferred=hardware.findIndex(device=>device.name==='Mac Studio M5 Max'&&device.capacity===64);
+  $('deviceSelect').value=preferred>=0?preferred:hardware.findIndex(device=>device.capacity===16);
+  $('deviceSelect').addEventListener('change',renderFinder);
+  $('finderContext').addEventListener('input',renderFinder);
+  renderFinder();
+}
+document.querySelectorAll('.view-tab').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.view-tab').forEach(item=>{const active=item===tab;item.classList.toggle('active',active);item.setAttribute('aria-selected',active)});document.querySelectorAll('.view-panel').forEach(panel=>{panel.hidden=panel.id!==tab.dataset.view});if(tab.dataset.view==='finderView')renderFinder()}));
+document.querySelectorAll('.toggle button').forEach(b=>b.addEventListener('click',()=>{document.querySelector('.toggle .active').classList.remove('active');b.classList.add('active');estimate()}));$('modelSelect').addEventListener('change',e=>{current=models[+e.target.value];renderQuantOptions();estimate()});$('quantSelect').addEventListener('change',estimate);$('contextSlider').addEventListener('input',estimate);estimate();initFinder();

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=20260830-5" />
-  <link rel="stylesheet" href="apple.css?v=20260830-centered" />
+  <link rel="stylesheet" href="apple.css?v=20260830-device-finder" />
 </head>
 <body>
   <div class="grain"></div>
@@ -22,7 +22,9 @@
       <div class="device-summary"><span><b>NVIDIA</b> RTX 50 / RTX 6000 / RTX PRO · 8–96 GB 显存</span><span><b>Apple</b> MacBook / Mac mini / Mac Studio · 8–512 GB 统一内存</span></div>
     </section>
 
-    <div class="dashboard">
+    <div class="view-tabs" role="tablist" aria-label="工具模式"><button class="view-tab active" data-view="calculatorView" role="tab" aria-selected="true">显存计算器</button><button class="view-tab" data-view="finderView" role="tab" aria-selected="false">设备找模型</button></div>
+
+    <div id="calculatorView" class="dashboard view-panel">
     <section id="calculator" class="calculator grid-card">
       <div class="section-kicker">01 / 显存计算器</div>
       <div class="calc-head"><div><h2>运行它，需要多少内存？</h2><p>设置模型和上下文窗口，估算本地推理时的实际 VRAM / 统一内存占用，含约 2 GB 运行余量。</p></div><div class="estimate"><span>预计总占用</span><strong id="totalMemory">17.4 GB</strong></div></div>
@@ -41,9 +43,16 @@
     </section>
 
     </div>
+    <section id="finderView" class="finder-view view-panel" hidden>
+      <div class="section-kicker">02 / 设备找模型</div>
+      <div class="finder-head"><div><h2>你的设备能运行哪些模型？</h2><p>选择设备和上下文长度，筛选可运行模型，并按模型规模从大到小排列。</p></div><div class="finder-count"><strong id="finderCount">0</strong><span>个模型可运行</span></div></div>
+      <div class="finder-controls"><div class="finder-control"><label for="deviceSelect">设备 DEVICE</label><select id="deviceSelect"></select></div><div class="finder-control"><div class="slider-label"><label for="finderContext">上下文长度 CONTEXT</label><output id="finderContextValue">16K</output></div><input id="finderContext" type="range" min="2" max="1024" value="16" step="2"><div class="range-labels"><span>2K</span><span>256K</span><span>512K</span><span>1M</span></div></div></div>
+      <div class="finder-summary" id="finderSummary"></div>
+      <div class="model-results" id="modelResults"></div>
+    </section>
   </main>
 
   <footer class="wrap footer"><div class="brand"><span class="brand-mark">◒</span> 本地模型显存指南</div><p>实际占用会因推理框架、批量大小、卸载策略和实现方式而变化。</p><a href="https://huggingface.co/models?sort=trending" target="_blank">模型来源：Hugging Face ↗</a></footer>
-  <script src="app.js?v=20260830-gemma4"></script>
+  <script src="app.js?v=20260830-device-finder"></script>
 </body>
 </html>
